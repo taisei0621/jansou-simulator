@@ -1,14 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --parlor-bg: #f8f6f0;
-  --felt-bright: #198754;
-  --felt-deep: #126b41;
-  --table-rim: #2b2623;
+  --parlor-cream: #FFFDF7;
+  --parlor-wood: #F5E6CA;
+  --felt-emerald: #2ECC71;
+  --outline-brown: #3E2723;
 }
 
 body {
-  background: linear-gradient(180deg, #faf8f2 0%, #eef5f0 100%);
-  color: #1f2937;
+  background-color: #FFFDF7;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 224, 130, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 80% 10%, rgba(46, 204, 113, 0.12) 0%, transparent 40%);
+  color: #3E2723;
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+}
+
+@keyframes float-up-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.85);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -64px) scale(1);
+  }
+}
+
+.animate-float-up-pop {
+  animation: float-up-pop 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

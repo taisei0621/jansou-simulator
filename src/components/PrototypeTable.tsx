@@ -14,6 +14,7 @@ import {
 import type { CpuProfile, PlayerSettlement, TablePlayerInput } from '@/types/game';
 import type { PlayerProfile } from '@/types/player';
 import type { RuleId } from '@/types/rule';
+import { CharacterPortrait, PopButton, PopCard } from './ui/PopPrimitives';
 
 type TablePhase = 'ready' | 'shuffling' | 'playing' | 'settled';
 
@@ -52,16 +53,16 @@ const DORA_TILE: TileItem = {
   image: '/pai-images/man5-66-90-s.png',
 };
 
-function getStrengthBadgeStyle(strength: CpuProfile['strength']): string {
+function getStrengthBadgeClass(strength: CpuProfile['strength']): string {
   switch (strength) {
     case 'weak':
-      return 'bg-emerald-100 text-emerald-800';
+      return 'bg-[#B9F6CA] text-[#3E2723]';
     case 'normal':
-      return 'bg-sky-100 text-sky-800';
+      return 'bg-[#81D4FA] text-[#3E2723]';
     case 'strong':
-      return 'bg-amber-100 text-amber-800';
+      return 'bg-[#FFD54F] text-[#3E2723]';
     case 'pro':
-      return 'bg-purple-100 text-purple-800';
+      return 'bg-[#EA80FC] text-[#3E2723]';
   }
 }
 
@@ -83,12 +84,16 @@ export function PrototypeTable() {
   const [cpus, setCpus] = useState<readonly [CpuProfile, CpuProfile, CpuProfile] | null>(null);
   const [phase, setPhase] = useState<TablePhase>('ready');
 
+  // 2D HUD トグル（「ラス半」「もしラス」）
+  const [isLasHanDeclared, setIsLasHanDeclared] = useState<boolean>(false);
+  const [isMoshiLasDeclared, setIsMoshiLasDeclared] = useState<boolean>(false);
+
   const [hand, setHand] = useState<readonly TileItem[]>(INITIAL_HAND);
   const [drawnTile, setDrawnTile] = useState<TileItem | null>(null);
   const [discards, setDiscards] = useState<readonly TileItem[]>([]);
   const [turnIndex, setTurnIndex] = useState<number>(0);
   const [statusLog, setStatusLog] = useState<string>(
-    '中央サイコロBOXの「牌を落とす・上げる」を押して開局してください。',
+    '中央サイコロBOXの「牌を落とす・上げる」を押して開局しよう！',
   );
 
   const [settlements, setSettlements] = useState<readonly PlayerSettlement[] | null>(null);
@@ -131,7 +136,7 @@ export function PrototypeTable() {
 
   const handleDropAndRaiseTiles = () => {
     setPhase('shuffling');
-    setStatusLog('ウィーン… ガラガラ… 全自動卓が牌を落とし、4面の牌山を積み上げています…');
+    setStatusLog('ウィーン… ガラガラ… 全自動卓が4面の牌山を積み上げています！');
 
     window.setTimeout(() => {
       setHand(INITIAL_HAND);
@@ -139,7 +144,7 @@ export function PrototypeTable() {
       setTurnIndex(0);
       setDrawnTile(DRAW_SEQUENCE[0] ?? null);
       setPhase('playing');
-      setStatusLog('東1局 開始！手前の牌をクリックして打牌してください。');
+      setStatusLog('東1局 スタート！手牌をクリックして打牌しよう！');
     }, 900);
   };
 
@@ -159,9 +164,9 @@ export function PrototypeTable() {
       setTurnIndex(nextTurn);
       setDrawnTile(nextDrawn);
       if (nextTurn === DRAW_SEQUENCE.length - 1) {
-        setStatusLog('ツモ！タンヤオ・平和・赤2の聴牌＆アガリ牌を引き入れました！「ツモ和了」できます！');
+        setStatusLog('ツモ！タンヤオ・平和・赤2の聴牌＆アガリ牌！「ツモ和了」を押そう！');
       } else {
-        setStatusLog(`${tileToDiscard.label}を打牌。同卓者もテンポよく進行中…（${nextTurn + 1}巡目）`);
+        setStatusLog(`${tileToDiscard.label}を打牌！サクサク進行中…（${nextTurn + 1}巡目）`);
       }
     } else {
       void finishHanchan('tsumo');
@@ -194,8 +199,8 @@ export function PrototypeTable() {
     setPhase('settled');
     setStatusLog(
       outcome === 'tsumo'
-        ? 'ツモ和了！満貫 8,000点＋祝儀2枚でトップ確定！半荘精算を行います。'
-        : `${cpus[0].name}に満貫をツモられました… 半荘精算を行います。`,
+        ? 'ツモ和了！満貫 8,000点＋祝儀2枚でトップ確定！'
+        : `${cpus[0].name}に満貫をツモられました… 半荘精算へ！`,
     );
 
     setIsSavingResult(true);
@@ -226,23 +231,19 @@ export function PrototypeTable() {
     setDiscards([]);
     setTurnIndex(0);
     setPhase('ready');
-    setStatusLog('新しい半荘の準備ができました。「牌を落とす・上げる」を押してください。');
+    setStatusLog('新しい半荘の準備OK！「牌を落とす・上げる」を押してください。');
   };
 
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="max-w-md rounded-2xl border border-rose-300 bg-white p-6 text-center shadow-lg">
-          <p className="font-bold text-rose-700">エラーが発生しました</p>
-          <p className="mt-2 text-sm text-stone-600">{error}</p>
-          <button
-            type="button"
-            onClick={() => router.push('/')}
-            className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white"
-          >
+        <PopCard className="max-w-md bg-[#FFEBEE] p-6 text-center">
+          <p className="font-black text-[#B71C1C]">エラーが発生しました</p>
+          <p className="mt-2 text-sm font-bold text-[#3E2723]">{error}</p>
+          <PopButton variant="emerald" onClick={() => router.push('/')} className="mt-4 px-5 py-2 text-sm">
             ロビーへ戻る
-          </button>
-        </div>
+          </PopButton>
+        </PopCard>
       </div>
     );
   }
@@ -251,127 +252,156 @@ export function PrototypeTable() {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-emerald-500 border-t-transparent" />
-          <p className="mt-4 text-sm font-medium text-stone-600">卓へ案内しています...</p>
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#2ECC71] border-t-transparent" />
+          <p className="mt-4 text-sm font-black text-[#3E2723]">卓へ案内しています...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 py-5 sm:px-6">
-      {/* 明るい雀荘のトップバー */}
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.push('/')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:bg-stone-100"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            ロビー
-          </button>
-          <div>
-            <p className="text-sm font-extrabold text-emerald-800">{rule.name}</p>
-            <p className="text-[11px] text-stone-500">{rule.subtitle}</p>
+    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6">
+      {/* 2Dゲーム HUD トップバー：ルール・点棒・チップ・ドリンク・ラス半/もしラス */}
+      <PopCard className="mb-4 bg-[#FFF8E1] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <PopButton
+              variant="white"
+              onClick={() => router.push('/')}
+              className="px-3 py-1.5 text-xs"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              ロビー
+            </PopButton>
+            <div>
+              <p className="text-sm font-black text-[#3E2723]">{rule.name}</p>
+              <p className="text-[11px] font-bold text-[#6D4C41]">{rule.subtitle}</p>
+            </div>
+          </div>
+
+          {/* 2Dゲーム HUD バッジ＆トグル群 */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {isBeginnerDeclared && (
+              <span className="rounded-xl border-2 border-[#3E2723] bg-[#4FC3F7] px-2.5 py-1 font-black text-[#3E2723]">
+                🔰 点数サポートON
+              </span>
+            )}
+            <span className="rounded-xl border-2 border-[#3E2723] bg-white px-3 py-1 font-black text-[#3E2723] tabular-nums">
+              💰 {player.points.toLocaleString()} pt
+            </span>
+            <span className="rounded-xl border-2 border-[#3E2723] bg-white px-3 py-1 font-black text-[#3E2723] tabular-nums">
+              🪙 {player.chips}枚
+            </span>
+            {selectedDrink && (
+              <span className="rounded-xl border-2 border-[#3E2723] bg-[#FFFDF7] px-3 py-1 font-black text-[#3E2723]">
+                {selectedDrink.emoji} {selectedDrink.name}
+              </span>
+            )}
+
+            {/* ラス半・もしラス 2D HUDボタン */}
+            <button
+              type="button"
+              onClick={() => setIsLasHanDeclared((prev) => !prev)}
+              aria-pressed={isLasHanDeclared}
+              className={`rounded-xl border-2 border-[#3E2723] px-3 py-1 font-black shadow-[0_2px_0_#3E2723] transition-all active:translate-y-0.5 active:shadow-none ${
+                isLasHanDeclared ? 'bg-[#FF7043] text-white' : 'bg-white text-[#3E2723]'
+              }`}
+            >
+              {isLasHanDeclared ? '🔥 ラス半ON' : 'ラス半'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMoshiLasDeclared((prev) => !prev)}
+              aria-pressed={isMoshiLasDeclared}
+              className={`rounded-xl border-2 border-[#3E2723] px-3 py-1 font-black shadow-[0_2px_0_#3E2723] transition-all active:translate-y-0.5 active:shadow-none ${
+                isMoshiLasDeclared ? 'bg-[#FFD54F] text-[#3E2723]' : 'bg-white text-[#3E2723]'
+              }`}
+            >
+              {isMoshiLasDeclared ? '⚡ もしラスON' : 'もしラス'}
+            </button>
+
+            <span className="rounded-xl border-2 border-[#3E2723] bg-[#E8F8F0] px-2.5 py-1 text-[10px] font-black text-[#3E2723]">
+              {source === 'supabase' ? '☁️ Supabase' : '💾 ローカル'}
+            </span>
           </div>
         </div>
+      </PopCard>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          {isBeginnerDeclared && (
-            <span className="rounded-full border border-sky-300 bg-sky-50 px-3 py-1 font-bold text-sky-800">
-              🔰 点数計算サポートON
-            </span>
-          )}
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-bold text-emerald-900 tabular-nums">
-            所持: {player.points.toLocaleString()} pt
-          </span>
-          <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-600">
-            {source === 'supabase' ? 'Supabase連携' : 'ローカル保存'}
-          </span>
-        </div>
-      </header>
-
-      {/* 対面の席（西家） */}
+      {/* 対面CPU（西家） */}
       <div className="mb-3 flex justify-center">
         <CpuSeatCard cpu={cpus[1]} seatLabel="西家（対面）" />
       </div>
 
-      {/* メインフロア：上家CPU / 全自動麻雀卓 / 下家CPU */}
-      <div className="grid items-center gap-4 lg:grid-cols-[210px_1fr_210px]">
+      {/* メインフロア：上家CPU / ポップな2D全自動卓 / 下家CPU */}
+      <div className="grid items-center gap-4 lg:grid-cols-[200px_1fr_200px]">
         <div className="flex justify-center">
           <CpuSeatCard cpu={cpus[2]} seatLabel="北家（上家）" />
         </div>
 
-        {/* 実物風の全自動麻雀卓（外枠＋明るいラシャ＋牌山＋サイコロBOX） */}
-        <div className="relative rounded-[28px] border-[10px] border-[#2d2825] bg-[#221e1c] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
-          {/* 卓枠の点棒ケース風ライン */}
-          <div className="relative rounded-[18px] border-2 border-[#3c3530] bg-[radial-gradient(circle_at_center,#1e9458_0%,#147041_100%)] p-4 sm:p-6">
-            {/* 対面（西家）の牌山 */}
+        {/* 2Dゲーム調 全自動麻雀卓（木目枠 #F5E6CA + 濃茶輪郭 #3E2723 + 鮮やかエメラルド #2ECC71） */}
+        <div className="rounded-[32px] border-4 border-[#3E2723] bg-[#F5E6CA] p-2.5 shadow-[0_8px_0_#3E2723]">
+          <div className="rounded-[22px] border-4 border-[#3E2723] bg-[#2ECC71] p-4 shadow-inner sm:p-5">
+            {/* 対面（西家）牌山 */}
             <div className="mb-3 flex justify-center">
               <TileWall orientation="horizontal" raised={wallsRaised} shuffling={phase === 'shuffling'} />
             </div>
 
             <div className="flex items-center justify-between gap-2 sm:gap-4">
-              {/* 上家（北家）の牌山 */}
+              {/* 上家（北家）牌山 */}
               <div className="hidden sm:flex">
                 <TileWall orientation="vertical" raised={wallsRaised} shuffling={phase === 'shuffling'} />
               </div>
 
-              {/* 中央卓内エリア：河 + サイコロBOX */}
+              {/* 中央エリア：実況＋サイコロBOX＋河 */}
               <div className="flex flex-1 flex-col items-center gap-3">
-                {/* 実況メッセージ */}
-                <div className="w-full max-w-md rounded-xl bg-black/25 px-3 py-2 text-center text-xs font-medium text-white backdrop-blur-[1px]">
+                <div className="w-full max-w-md rounded-xl border-2 border-[#3E2723] bg-white/95 px-3 py-1.5 text-center text-xs font-extrabold text-[#3E2723] shadow-[0_2px_0_#3E2723]">
                   {statusLog}
                 </div>
 
-                {/* 全自動卓の中央サイコロBOX（4面デジタル点数表示＋操作ボタン） */}
-                <div className="w-full max-w-[300px] rounded-2xl border-4 border-[#1d1a18] bg-[#282422] p-3 text-white shadow-xl">
-                  {/* 対面（西）デジタル表示 */}
-                  <div className="flex items-center justify-center gap-2 border-b border-stone-700 pb-1.5 text-[11px]">
-                    <span className="rounded bg-stone-700 px-1.5 py-0.5 font-bold text-stone-200">西</span>
-                    <span className="font-mono text-sm font-bold tracking-wider text-emerald-400">
+                {/* ポップなサイコロBOX（4面デジタル点数＋点棒HUD） */}
+                <div className="w-full max-w-[300px] rounded-2xl border-[3px] border-[#3E2723] bg-[#3E2723] p-3 text-white shadow-[0_4px_0_#1B110F]">
+                  <div className="flex items-center justify-center gap-2 border-b border-white/15 pb-1.5 text-[11px]">
+                    <span className="rounded bg-white/20 px-1.5 py-0.5 font-black">西</span>
+                    <span className="font-mono text-sm font-black tracking-wider text-[#2ECC71]">
                       25,000
                     </span>
                   </div>
 
                   <div className="my-2 grid grid-cols-[54px_1fr_54px] items-center gap-2">
-                    {/* 上家（北）デジタル表示 */}
-                    <div className="flex flex-col items-center border-r border-stone-700 pr-1.5 text-[10px]">
-                      <span className="rounded bg-stone-700 px-1.5 py-0.5 font-bold text-stone-200">北</span>
-                      <span className="mt-1 font-mono text-xs font-bold text-emerald-400">25000</span>
+                    <div className="flex flex-col items-center border-r border-white/15 pr-1.5 text-[10px]">
+                      <span className="rounded bg-white/20 px-1.5 py-0.5 font-black">北</span>
+                      <span className="mt-1 font-mono text-xs font-black text-[#2ECC71]">25000</span>
                     </div>
 
-                    {/* 中央：局・ドラ・サイコロ/昇降ボタン */}
                     <div className="flex flex-col items-center gap-2">
                       <div className="flex items-center gap-1.5 text-[11px]">
-                        <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">
+                        <span className="rounded-md bg-[#FFD54F] px-2 py-0.5 font-black text-[#3E2723]">
                           東1局
                         </span>
-                        <span className="inline-flex items-center gap-1 text-stone-300">
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-100">
                           ドラ
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={DORA_TILE.image}
                             alt={DORA_TILE.label}
-                            className="h-6 w-auto rounded-sm border border-stone-600"
+                            className="h-6 w-auto rounded-sm border border-white/40"
                           />
                         </span>
                       </div>
 
                       {phase === 'ready' && (
-                        <button
-                          type="button"
+                        <PopButton
+                          variant="amber"
                           onClick={handleDropAndRaiseTiles}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-black text-stone-900 shadow transition hover:from-amber-300 hover:to-amber-400 active:scale-95"
+                          className="px-3.5 py-2 text-xs"
                         >
                           <Dices className="h-4 w-4" />
                           牌を落とす・上げる
-                        </button>
+                        </PopButton>
                       )}
 
                       {phase === 'shuffling' && (
-                        <div className="inline-flex items-center gap-1.5 rounded-xl bg-stone-700 px-3 py-2 text-xs font-bold text-amber-300">
+                        <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-white/30 bg-white/15 px-3 py-2 text-xs font-black text-[#FFD54F]">
                           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                           昇降中...
                         </div>
@@ -380,23 +410,23 @@ export function PrototypeTable() {
                       {phase === 'playing' && (
                         <div className="flex flex-col items-center gap-1.5">
                           {canAgari ? (
-                            <button
-                              type="button"
+                            <PopButton
+                              variant="amber"
                               onClick={() => void finishHanchan('tsumo')}
-                              className="inline-flex items-center gap-1 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-black text-stone-900 shadow transition hover:bg-amber-300"
+                              className="px-3.5 py-2 text-xs"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                               ツモ和了！
-                            </button>
+                            </PopButton>
                           ) : (
-                            <span className="text-[11px] font-semibold text-emerald-300">
-                              対局進行中（{turnIndex + 1}巡目）
+                            <span className="text-[11px] font-black text-[#FFD54F]">
+                              進行中（{turnIndex + 1}巡目）
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => void finishHanchan('cpu-win')}
-                            className="text-[10px] text-stone-400 underline hover:text-stone-200"
+                            className="text-[10px] font-bold text-amber-200/80 underline hover:text-white"
                           >
                             CPUアガリで終局テスト
                           </button>
@@ -404,31 +434,31 @@ export function PrototypeTable() {
                       )}
                     </div>
 
-                    {/* 下家（南）デジタル表示 */}
-                    <div className="flex flex-col items-center border-l border-stone-700 pl-1.5 text-[10px]">
-                      <span className="rounded bg-stone-700 px-1.5 py-0.5 font-bold text-stone-200">南</span>
-                      <span className="mt-1 font-mono text-xs font-bold text-emerald-400">25000</span>
+                    <div className="flex flex-col items-center border-l border-white/15 pl-1.5 text-[10px]">
+                      <span className="rounded bg-white/20 px-1.5 py-0.5 font-black">南</span>
+                      <span className="mt-1 font-mono text-xs font-black text-[#2ECC71]">25000</span>
                     </div>
                   </div>
 
-                  {/* 自分（東）デジタル表示 */}
-                  <div className="flex items-center justify-center gap-2 border-t border-stone-700 pt-1.5 text-[11px]">
-                    <span className="rounded bg-amber-500 px-1.5 py-0.5 font-black text-stone-950">東</span>
-                    <span className="font-mono text-sm font-bold tracking-wider text-amber-300">
+                  <div className="flex items-center justify-center gap-2 border-t border-white/15 pt-1.5 text-[11px]">
+                    <span className="rounded bg-[#FFD54F] px-1.5 py-0.5 font-black text-[#3E2723]">
+                      東
+                    </span>
+                    <span className="font-mono text-sm font-black tracking-wider text-[#FFD54F]">
                       25,000
                     </span>
                   </div>
                 </div>
 
-                {/* 自分の捨て牌（河） */}
-                <div className="w-full max-w-md rounded-xl border border-emerald-900/30 bg-black/15 p-2">
-                  <p className="mb-1 text-center text-[10px] font-semibold text-emerald-100/90">
+                {/* あなたの捨て牌（河） */}
+                <div className="w-full max-w-md rounded-xl border-2 border-[#3E2723] bg-[#25A25A] p-2">
+                  <p className="mb-1 text-center text-[10px] font-black text-[#FFFDF7]">
                     あなたの河（捨て牌）
                   </p>
                   <div className="flex min-h-[42px] flex-wrap items-center justify-center gap-1">
                     {discards.length === 0 ? (
-                      <span className="text-[11px] text-emerald-100/60">
-                        {phase === 'playing' ? '手前の牌をクリックして打牌' : '開局待ち'}
+                      <span className="text-[11px] font-bold text-white/80">
+                        {phase === 'playing' ? '下の牌をクリックして打牌！' : '開局待ち'}
                       </span>
                     ) : (
                       discards.map((tile, idx) => (
@@ -437,7 +467,7 @@ export function PrototypeTable() {
                           key={`${tile.id}-${idx}`}
                           src={tile.image}
                           alt={tile.label}
-                          className="h-9 w-auto rounded-sm shadow"
+                          className="h-9 w-auto rounded-sm border border-[#3E2723]/40 shadow"
                         />
                       ))
                     )}
@@ -445,13 +475,13 @@ export function PrototypeTable() {
                 </div>
               </div>
 
-              {/* 下家（南家）の牌山 */}
+              {/* 下家（南家）牌山 */}
               <div className="hidden sm:flex">
                 <TileWall orientation="vertical" raised={wallsRaised} shuffling={phase === 'shuffling'} />
               </div>
             </div>
 
-            {/* 自分（東家）の牌山 */}
+            {/* 自分（東家）牌山 */}
             <div className="mt-3 flex justify-center">
               <TileWall orientation="horizontal" raised={wallsRaised} shuffling={phase === 'shuffling'} />
             </div>
@@ -463,26 +493,25 @@ export function PrototypeTable() {
         </div>
       </div>
 
-      {/* 自分の席：ドリンクコースター＋手牌 */}
-      <div className="mt-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-md">
+      {/* 自分の手牌 & 点棒ケースHUD */}
+      <PopCard className="mt-4 bg-[#FFFDF7] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-extrabold text-amber-900">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg border-2 border-[#3E2723] bg-[#FFD54F] px-2.5 py-0.5 text-xs font-black text-[#3E2723]">
               東家（あなた）
             </span>
-            {selectedDrink && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-3 py-0.5 text-xs font-medium text-stone-700">
-                <span>{selectedDrink.emoji}</span>
-                <span>{selectedDrink.name}</span>
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#3E2723] bg-[#FFF8E1] px-2.5 py-0.5 text-xs font-black text-[#3E2723]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/pai-images/tennbou-000.png" alt="点棒" className="h-3 w-auto" />
+              点棒: 25,000点
+            </span>
           </div>
-          <span className="text-xs font-medium text-stone-500">
-            {phase === 'playing' ? '牌をクリックして打牌してください' : '着席中'}
+          <span className="text-xs font-extrabold text-[#6D4C41]">
+            {phase === 'playing' ? '👆 牌をクリックして打牌！' : '着席中'}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-end justify-center gap-1 rounded-xl bg-emerald-50/80 p-3 sm:gap-1.5">
+        <div className="flex flex-wrap items-end justify-center gap-1 rounded-2xl border-[3px] border-[#3E2723] bg-[#E8F8F0] p-3 sm:gap-1.5">
           {hand.map((tile) => (
             <button
               key={tile.id}
@@ -490,13 +519,13 @@ export function PrototypeTable() {
               disabled={phase !== 'playing'}
               onClick={() => handleDiscard(tile, false)}
               title={tile.label}
-              className="rounded-md p-0.5 transition hover:-translate-y-1.5 disabled:cursor-default disabled:hover:translate-y-0"
+              className="rounded-lg p-0.5 transition-transform hover:-translate-y-2 disabled:cursor-default disabled:hover:translate-y-0"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={tile.image}
                 alt={tile.label}
-                className="h-12 w-auto rounded shadow-md sm:h-14"
+                className="h-12 w-auto rounded border border-[#3E2723]/30 shadow-sm sm:h-14"
               />
             </button>
           ))}
@@ -506,43 +535,43 @@ export function PrototypeTable() {
               type="button"
               onClick={() => handleDiscard(drawnTile, true)}
               title={`ツモ牌: ${drawnTile.label}`}
-              className="ml-2 rounded-md border-2 border-amber-400 bg-amber-100/80 p-0.5 transition hover:-translate-y-1.5"
+              className="ml-2 rounded-xl border-[3px] border-[#3E2723] bg-[#FFD54F] p-1 shadow-[0_3px_0_#3E2723] transition-transform hover:-translate-y-2 active:translate-y-0"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={drawnTile.image}
                 alt={drawnTile.label}
-                className="h-12 w-auto rounded shadow-md sm:h-14"
+                className="h-12 w-auto rounded sm:h-14"
               />
             </button>
           )}
         </div>
-      </div>
+      </PopCard>
 
-      {/* 半荘精算モーダル */}
+      {/* 半荘精算モーダル（2Dゲーム調） */}
       {phase === 'settled' && settlements && mySettlement && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#3E2723]/55 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-2xl rounded-3xl border border-emerald-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+          <div className="w-full max-w-2xl rounded-3xl border-4 border-[#3E2723] bg-[#FFFDF7] p-6 shadow-[0_8px_0_#3E2723]">
+            <div className="flex items-center justify-between border-b-[3px] border-[#3E2723]/20 pb-3">
               <div className="flex items-center gap-2">
-                <Award className="h-6 w-6 text-amber-500" />
-                <h2 className="text-lg font-extrabold text-stone-900">
+                <Award className="h-6 w-6 text-[#FF8F00]" />
+                <h2 className="text-lg font-black text-[#3E2723]">
                   半荘 精算結果（{rule.name}）
                 </h2>
               </div>
-              <span className="text-xs font-medium text-emerald-700">
-                {isSavingResult ? 'Supabase保存中...' : '保存完了'}
+              <span className="rounded-lg border-2 border-[#3E2723] bg-[#E8F8F0] px-2.5 py-0.5 text-xs font-black text-[#3E2723]">
+                {isSavingResult ? '保存中...' : '保存完了！'}
               </span>
             </div>
 
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-stone-200 text-stone-500">
+                  <tr className="border-b-2 border-[#3E2723]/20 text-[#6D4C41]">
                     <th className="py-2">着順</th>
                     <th className="py-2">プレイヤー</th>
                     <th className="py-2 text-right">持ち点</th>
@@ -558,8 +587,8 @@ export function PrototypeTable() {
                     return (
                       <tr
                         key={row.id}
-                        className={`border-b border-stone-100 ${
-                          isMe ? 'bg-amber-50 font-bold text-stone-900' : 'text-stone-700'
+                        className={`border-b border-[#3E2723]/10 ${
+                          isMe ? 'bg-[#FFF8E1] font-black text-[#3E2723]' : 'font-bold text-[#3E2723]/80'
                         }`}
                       >
                         <td className="py-2.5">{row.placement}着</td>
@@ -573,12 +602,12 @@ export function PrototypeTable() {
                         <td className="py-2.5 text-right tabular-nums">
                           {row.chipDelta >= 0 ? `+${row.chipDelta}` : row.chipDelta}枚
                         </td>
-                        <td className="py-2.5 text-right text-rose-600 tabular-nums">
+                        <td className="py-2.5 text-right text-[#D32F2F] tabular-nums">
                           -{(row.gameFeePaid + row.topPrizeFeePaid).toLocaleString()}pt
                         </td>
                         <td
                           className={`py-2.5 text-right tabular-nums ${
-                            row.netPointsDelta >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                            row.netPointsDelta >= 0 ? 'text-[#2E7D32]' : 'text-[#D32F2F]'
                           }`}
                         >
                           {row.netPointsDelta >= 0
@@ -593,13 +622,13 @@ export function PrototypeTable() {
               </table>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+            <div className="mt-5 rounded-2xl border-[3px] border-[#3E2723] bg-[#E8F8F0] p-4 shadow-[0_3px_0_#3E2723]">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="font-medium text-emerald-900">所持ポイント変動</span>
+                <span className="font-black text-[#3E2723]">所持ポイント変動</span>
                 <div className="font-black tabular-nums">
-                  <span className="text-stone-500">{previousPoints.toLocaleString()} pt</span>
-                  <span className="mx-2 text-stone-400">→</span>
-                  <span className={player.points <= 0 ? 'text-rose-600' : 'text-emerald-700'}>
+                  <span className="text-[#6D4C41]">{previousPoints.toLocaleString()} pt</span>
+                  <span className="mx-2 text-[#3E2723]">→</span>
+                  <span className={player.points <= 0 ? 'text-[#D32F2F]' : 'text-[#2E7D32]'}>
                     {player.points.toLocaleString()} pt
                   </span>
                 </div>
@@ -607,20 +636,12 @@ export function PrototypeTable() {
             </div>
 
             <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => router.push('/')}
-                className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-bold text-stone-700 transition hover:bg-stone-50"
-              >
+              <PopButton variant="white" onClick={() => router.push('/')} className="px-5 py-2.5 text-sm">
                 ロビーへ戻る
-              </button>
-              <button
-                type="button"
-                onClick={handleReplay}
-                className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-extrabold text-white shadow transition hover:bg-emerald-500"
-              >
-                {player.points <= 0 ? '所持pt不足（バイト画面へ）' : 'もう1半荘打つ'}
-              </button>
+              </PopButton>
+              <PopButton variant="emerald" onClick={handleReplay} className="px-5 py-2.5 text-sm">
+                {player.points <= 0 ? '所持pt不足（バイト画面へ）' : 'もう1半荘打つ！'}
+              </PopButton>
             </div>
           </div>
         </div>
@@ -642,20 +663,16 @@ function TileWall({
   const count = 13;
   return (
     <div
-      className={`flex items-center justify-center rounded-md border border-emerald-900/40 bg-[#0e5732] p-1 transition-all duration-500 ${
+      className={`flex items-center justify-center rounded-lg border-2 border-[#3E2723] bg-[#219653] p-1 transition-all duration-500 ${
         orientation === 'horizontal' ? 'flex-row gap-0.5' : 'flex-col gap-0.5'
       } ${shuffling ? 'animate-pulse opacity-60' : ''}`}
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className={`rounded-[2px] border transition-all duration-500 ${
+          className={`rounded-[3px] border border-[#3E2723] transition-all duration-500 ${
             orientation === 'horizontal' ? 'h-3.5 w-3' : 'h-3 w-3.5'
-          } ${
-            raised
-              ? 'border-amber-600/70 bg-gradient-to-b from-amber-400 to-amber-500 shadow-sm'
-              : 'border-emerald-950/60 bg-emerald-950/40'
-          }`}
+          } ${raised ? 'bg-[#FFD54F] shadow-[0_1px_0_#3E2723]' : 'bg-[#1B5E20]/50'}`}
         />
       ))}
     </div>
@@ -670,25 +687,20 @@ function CpuSeatCard({
   readonly seatLabel: string;
 }) {
   return (
-    <div className="w-full max-w-[230px] rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-stone-500">{seatLabel}</span>
-        <span
-          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${getStrengthBadgeStyle(
-            cpu.strength,
-          )}`}
-        >
-          {cpu.strengthLabel}
-        </span>
-      </div>
-      <div className="mt-1.5 flex items-center gap-2.5">
-        <span className="text-2xl">{cpu.avatarEmoji}</span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-stone-900">{cpu.name}</p>
-          <p className="truncate text-[11px] text-stone-500">{cpu.title}</p>
-        </div>
-      </div>
-      <p className="mt-2 truncate text-[11px] text-stone-600">{cpu.catchphrase}</p>
-    </div>
+    <PopCard className="w-full max-w-[205px] bg-[#FFFDF7] p-3">
+      <p className="mb-2 text-center text-[10px] font-black text-[#6D4C41]">{seatLabel}</p>
+      <CharacterPortrait
+        name={cpu.name}
+        roleLabel={cpu.title}
+        emoji={cpu.avatarEmoji}
+        badgeText={cpu.strengthLabel}
+        badgeClassName={getStrengthBadgeClass(cpu.strength)}
+        accentBg="bg-[#FFF8E1]"
+        size="sm"
+      />
+      <p className="mt-2 truncate rounded-lg bg-[#FFF8E1] px-2 py-1 text-center text-[10px] font-bold text-[#3E2723]">
+        {cpu.catchphrase}
+      </p>
+    </PopCard>
   );
 }

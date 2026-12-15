@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Briefcase, Coins, Sparkles } from 'lucide-react';
+import { PopButton, PopCard } from '@/components/ui/PopPrimitives';
 import { getOrCreateGuestId } from '@/lib/player/guest-id';
 import {
   fetchOrCreateGuestPlayer,
@@ -16,12 +17,17 @@ const EARN_PER_CLICK = 100;
 const MAX_PART_TIME_POINTS = INITIAL_PLAYER_POINTS;
 
 const TASKS = [
-  '卓のラシャを綺麗に拭いた！',
-  'おしぼりを人数分用意した！',
-  '点棒ケースを整理した！',
-  'お客様にドリンクを運んだ！',
-  '牌をピカピカに磨いた！',
+  '卓のラシャをピカピカに拭いた！',
+  'おしぼりを人数分バッチリ用意！',
+  '点棒ケースを綺麗に整理した！',
+  'お客様にキンキンのドリンクを届けた！',
+  '麻雀牌をツルツルに磨いた！',
 ] as const;
+
+interface FloatingPopup {
+  readonly id: number;
+  readonly xPercent: number;
+}
 
 export default function PartTimePage() {
   const router = useRouter();
@@ -29,11 +35,13 @@ export default function PartTimePage() {
   const [source, setSource] = useState<PersistenceSource>('local-fallback');
   const [points, setPoints] = useState<number>(0);
   const [clickCount, setClickCount] = useState<number>(0);
+  const [popups, setPopups] = useState<readonly FloatingPopup[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const guestIdRef = useRef<string | null>(null);
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const nextPopupIdRef = useRef<number>(1);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +76,15 @@ export default function PartTimePage() {
     setPoints(nextPoints);
     setClickCount((prev) => prev + 1);
 
+    // 「+100pt!」ポップアップ文字をボタン上に飛び出させる
+    const popupId = nextPopupIdRef.current;
+    nextPopupIdRef.current += 1;
+    const xPercent = 25 + Math.floor(Math.random() * 50);
+    setPopups((prev) => [...prev.slice(-8), { id: popupId, xPercent }]);
+    window.setTimeout(() => {
+      setPopups((prev) => prev.filter((p) => p.id !== popupId));
+    }, 750);
+
     const guestId = guestIdRef.current;
     setIsSaving(true);
     saveChainRef.current = saveChainRef.current
@@ -86,17 +103,13 @@ export default function PartTimePage() {
   if (error) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="max-w-md rounded-2xl border border-rose-300 bg-white p-6 text-center shadow-lg">
-          <p className="font-bold text-rose-700">エラーが発生しました</p>
-          <p className="mt-2 text-sm text-stone-600">{error}</p>
-          <button
-            type="button"
-            onClick={() => router.push('/')}
-            className="mt-4 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white"
-          >
+        <PopCard className="max-w-md bg-[#FFEBEE] p-6 text-center">
+          <p className="font-black text-[#B71C1C]">エラーが発生しました</p>
+          <p className="mt-2 text-sm font-bold text-[#3E2723]">{error}</p>
+          <PopButton variant="emerald" onClick={() => router.push('/')} className="mt-4 px-5 py-2 text-sm">
             入店画面へ戻る
-          </button>
-        </div>
+          </PopButton>
+        </PopCard>
       </div>
     );
   }
@@ -105,105 +118,122 @@ export default function PartTimePage() {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-emerald-500 border-t-transparent" />
-          <p className="mt-4 text-sm font-medium text-stone-600">バイトシフトを確認中...</p>
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#2ECC71] border-t-transparent" />
+          <p className="mt-4 text-sm font-black text-[#3E2723]">バイトシフトを確認中...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <button
-        type="button"
+    <div className="mx-auto max-w-2xl px-4 py-8">
+      <PopButton
+        variant="white"
         onClick={() => router.push('/')}
-        className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 transition hover:text-emerald-900"
+        className="mb-6 px-4 py-2 text-xs"
       >
         <ArrowLeft className="h-4 w-4" />
         雀荘ロビーへ戻る
-      </button>
+      </PopButton>
 
-      <div className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-xl sm:p-8">
-        <div className="flex items-center justify-between gap-3">
+      <PopCard className="bg-[#FFFDF7] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-[3px] border-[#3E2723] bg-[#FFD54F] text-[#3E2723] shadow-[0_3px_0_#3E2723]">
               <Briefcase className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold text-stone-900">雀荘アルバイト</h1>
-              <p className="text-xs text-stone-500">
-                連打で業務をこなして軍資金 10,000pt を貯めよう！
+              <h1 className="text-xl font-black text-[#3E2723]">雀荘アルバイト！連打チャレンジ</h1>
+              <p className="text-xs font-bold text-[#6D4C41]">
+                タップ連打で軍資金 10,000pt を貯めよう！
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800">
-            {isSaving ? '保存中...' : source === 'supabase' ? 'Supabase保存済' : 'ローカル保存済'}
+          <span className="rounded-xl border-2 border-[#3E2723] bg-[#E8F8F0] px-3 py-1 text-[11px] font-black text-[#3E2723]">
+            {isSaving ? '💾 保存中...' : source === 'supabase' ? '☁️ Supabase保存済' : '💾 ローカル保存済'}
           </span>
         </div>
 
-        {/* 所持pt & プログレスバー */}
-        <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5">
+        {/* 所持pt & アーケード風ゲージ */}
+        <div className="mt-6 rounded-2xl border-[3px] border-[#3E2723] bg-[#FFF8E1] p-5 shadow-[0_4px_0_#3E2723]">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs font-semibold text-emerald-800">現在の所持ポイント</span>
-            <span className="text-xs font-medium text-emerald-700">目標: 10,000 pt</span>
+            <span className="text-xs font-black text-[#6D4C41]">現在の所持ポイント</span>
+            <span className="rounded-lg border-2 border-[#3E2723] bg-white px-2 py-0.5 text-xs font-black text-[#3E2723]">
+              目標: 10,000 pt
+            </span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span
               className={`text-4xl font-black tabular-nums ${
-                points <= 0 ? 'text-rose-600' : 'text-emerald-800'
+                points <= 0 ? 'text-[#E53935]' : 'text-[#2E7D32]'
               }`}
             >
               {points.toLocaleString()}
             </span>
-            <span className="text-sm font-bold text-emerald-700">pt</span>
+            <span className="text-sm font-black text-[#3E2723]">pt</span>
           </div>
 
-          <div className="mt-4 h-3.5 w-full overflow-hidden rounded-full bg-emerald-200/70">
+          <div className="mt-4 h-5 w-full overflow-hidden rounded-full border-[3px] border-[#3E2723] bg-white p-0.5">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-150"
+              className="h-full rounded-full bg-gradient-to-r from-[#FFD54F] to-[#2ECC71] transition-all duration-150"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
         </div>
 
-        {/* 連打ボタンエリア */}
-        <div className="mt-8 text-center">
+        {/* アーケード連打ボタンエリア（+100pt! フローティング演出） */}
+        <div className="relative mt-8 pt-6 text-center">
+          {/* フローティング +100pt! ポップアップ */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-16 overflow-visible">
+            {popups.map((popup) => (
+              <span
+                key={popup.id}
+                style={{ left: `${popup.xPercent}%` }}
+                className="animate-float-up-pop absolute top-4 z-20 rounded-full border-2 border-[#3E2723] bg-[#FFD54F] px-3 py-1 text-base font-black text-[#3E2723] shadow-[0_2px_0_#3E2723]"
+              >
+                +100pt!
+              </span>
+            ))}
+          </div>
+
           {!isGoalReached ? (
             <>
-              <button
-                type="button"
+              <PopButton
+                variant="amber"
                 onClick={handleWorkClick}
-                className="group relative inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 px-6 py-6 text-lg font-black text-stone-900 shadow-lg transition hover:from-amber-300 hover:to-amber-400 active:translate-y-0.5 active:scale-[0.98]"
+                className="w-full py-6 text-lg sm:text-xl"
               >
-                <Coins className="h-6 w-6 transition-transform group-active:rotate-12" />
-                <span>店内の雑用をこなす（+100 pt）</span>
-              </button>
-              <p className="mt-3 min-h-[20px] text-xs font-medium text-stone-600">
-                {clickCount > 0 ? `${lastTaskMessage}（+100pt獲得）` : 'ボタンを連打して稼ごう！'}
+                <Coins className="h-7 w-7" />
+                <span>店内の雑用をこなす！（+100 pt）</span>
+              </PopButton>
+              <p className="mt-3 min-h-[22px] text-xs font-extrabold text-[#6D4C41]">
+                {clickCount > 0
+                  ? `✨ ${lastTaskMessage}（コンボ: ${clickCount}回）`
+                  : 'ボタンを連打して稼ごう！'}
               </p>
             </>
           ) : (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-200/70 text-emerald-700">
-                <Sparkles className="h-6 w-6" />
+            <div className="rounded-2xl border-[3px] border-[#3E2723] bg-[#E8F8F0] p-6 shadow-[0_4px_0_#3E2723]">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border-[3px] border-[#3E2723] bg-[#2ECC71] text-[#3E2723] shadow-[0_3px_0_#3E2723]">
+                <Sparkles className="h-7 w-7" />
               </div>
-              <h2 className="mt-3 text-lg font-extrabold text-stone-900">
+              <h2 className="mt-3 text-xl font-black text-[#3E2723]">
                 軍資金 10,000pt 達成！
               </h2>
-              <p className="mt-1 text-xs text-stone-600">
+              <p className="mt-1 text-xs font-bold text-[#2E7D32]">
                 お疲れ様でした！これでまたフリー卓に着席できます。
               </p>
-              <button
-                type="button"
+              <PopButton
+                variant="emerald"
                 onClick={() => router.push('/')}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-extrabold text-white shadow transition hover:bg-emerald-500"
+                className="mt-5 w-full py-3.5 text-sm"
               >
-                雀荘ロビーへ戻って対局する
-              </button>
+                雀荘ロビーへ戻って対局する！
+              </PopButton>
             </div>
           )}
         </div>
-      </div>
+      </PopCard>
     </div>
   );
 }
