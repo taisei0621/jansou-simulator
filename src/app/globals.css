@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --felt-dark: #0b2e1f;
-  --felt-main: #0f442d;
-  --wood-frame: #3e2723;
-  --gold-accent: #d4af37;
+  --parlor-bg: #f8f6f0;
+  --felt-bright: #198754;
+  --felt-deep: #126b41;
+  --table-rim: #2b2623;
 }
 
 body {
-  background-color: #091a12;
-  color: #f3f4f6;
+  background: linear-gradient(180deg, #faf8f2 0%, #eef5f0 100%);
+  color: #1f2937;
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
 }
