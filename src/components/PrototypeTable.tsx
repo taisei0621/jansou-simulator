@@ -88,12 +88,16 @@ export function PrototypeTable() {
   const [isLasHanDeclared, setIsLasHanDeclared] = useState<boolean>(false);
   const [isMoshiLasDeclared, setIsMoshiLasDeclared] = useState<boolean>(false);
 
+  // 実機センターコンソール用：点差表示切替＆サイコロ出目
+  const [showScoreDiff, setShowScoreDiff] = useState<boolean>(false);
+  const [diceValues, setDiceValues] = useState<readonly [number, number]>([3, 5]);
+
   const [hand, setHand] = useState<readonly TileItem[]>(INITIAL_HAND);
   const [drawnTile, setDrawnTile] = useState<TileItem | null>(null);
   const [discards, setDiscards] = useState<readonly TileItem[]>([]);
   const [turnIndex, setTurnIndex] = useState<number>(0);
   const [statusLog, setStatusLog] = useState<string>(
-    '中央サイコロBOXの「牌を落とす・上げる」を押して開局しよう！',
+    '中央サイコロBOXの「落/上」または「サイコロ」ボタンを押して開局しよう！',
   );
 
   const [settlements, setSettlements] = useState<readonly PlayerSettlement[] | null>(null);
@@ -135,8 +139,11 @@ export function PrototypeTable() {
   );
 
   const handleDropAndRaiseTiles = () => {
+    const d1 = Math.floor(Math.random() * 6) + 1;
+    const d2 = Math.floor(Math.random() * 6) + 1;
+    setDiceValues([d1, d2]);
     setPhase('shuffling');
-    setStatusLog('ウィーン… ガラガラ… 全自動卓が4面の牌山を積み上げています！');
+    setStatusLog(`サイコロ ${d1}・${d2}！ウィーン… ガラガラ… 全自動卓が4面の牌山を積み上げています！`);
 
     window.setTimeout(() => {
       setHand(INITIAL_HAND);
@@ -146,6 +153,13 @@ export function PrototypeTable() {
       setPhase('playing');
       setStatusLog('東1局 スタート！手牌をクリックして打牌しよう！');
     }, 900);
+  };
+
+  const handleRollDiceOnly = () => {
+    const d1 = Math.floor(Math.random() * 6) + 1;
+    const d2 = Math.floor(Math.random() * 6) + 1;
+    setDiceValues([d1, d2]);
+    setStatusLog(`サイコロボタン押下：出目は「${d1}」と「${d2}」（合計 ${d1 + d2}）！`);
   };
 
   const handleDiscard = (tileToDiscard: TileItem, isFromDrawn: boolean) => {
@@ -231,7 +245,7 @@ export function PrototypeTable() {
     setDiscards([]);
     setTurnIndex(0);
     setPhase('ready');
-    setStatusLog('新しい半荘の準備OK！「牌を落とす・上げる」を押してください。');
+    setStatusLog('新しい半荘の準備OK！中央の「落/上」ボタンを押してください。');
   };
 
   if (error) {
@@ -279,7 +293,6 @@ export function PrototypeTable() {
             </div>
           </div>
 
-          {/* 2Dゲーム HUD バッジ＆トグル群 */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {isBeginnerDeclared && (
               <span className="rounded-xl border-2 border-[#3E2723] bg-[#4FC3F7] px-2.5 py-1 font-black text-[#3E2723]">
@@ -298,7 +311,6 @@ export function PrototypeTable() {
               </span>
             )}
 
-            {/* ラス半・もしラス 2D HUDボタン */}
             <button
               type="button"
               onClick={() => setIsLasHanDeclared((prev) => !prev)}
@@ -332,7 +344,7 @@ export function PrototypeTable() {
         <CpuSeatCard cpu={cpus[1]} seatLabel="西家（対面）" />
       </div>
 
-      {/* メインフロア：上家CPU / ポップな2D全自動卓 / 下家CPU */}
+      {/* メインフロア：上家CPU / 全自動麻雀卓 / 下家CPU */}
       <div className="grid items-center gap-4 lg:grid-cols-[200px_1fr_200px]">
         <div className="flex justify-center">
           <CpuSeatCard cpu={cpus[2]} seatLabel="北家（上家）" />
@@ -352,81 +364,136 @@ export function PrototypeTable() {
                 <TileWall orientation="vertical" raised={wallsRaised} shuffling={phase === 'shuffling'} />
               </div>
 
-              {/* 中央エリア：実況＋サイコロBOX＋河 */}
+              {/* 中央エリア：実況＋実機センターコンソール＋河 */}
               <div className="flex flex-1 flex-col items-center gap-3">
                 <div className="w-full max-w-md rounded-xl border-2 border-[#3E2723] bg-white/95 px-3 py-1.5 text-center text-xs font-extrabold text-[#3E2723] shadow-[0_2px_0_#3E2723]">
                   {statusLog}
                 </div>
 
-                {/* ポップなサイコロBOX（4面デジタル点数＋点棒HUD） */}
-                <div className="w-full max-w-[300px] rounded-2xl border-[3px] border-[#3E2723] bg-[#3E2723] p-3 text-white shadow-[0_4px_0_#1B110F]">
-                  <div className="flex items-center justify-center gap-2 border-b border-white/15 pb-1.5 text-[11px]">
-                    <span className="rounded bg-white/20 px-1.5 py-0.5 font-black">西</span>
-                    <span className="font-mono text-sm font-black tracking-wider text-[#2ECC71]">
-                      25,000
+                {/* 実機風 センターコンソール（サイコロBOX：4面LED表示＋埋込物理ボタン群） */}
+                <div className="w-full max-w-[330px] rounded-[26px] border-4 border-[#1B110F] bg-gradient-to-b from-[#3A3532] to-[#262220] p-3 text-white shadow-[0_6px_0_#1B110F]">
+                  {/* 対面（西）LED点数窓 */}
+                  <div className="flex items-center justify-center gap-2 rounded-t-xl border-b border-white/10 bg-[#181615] px-3 py-1 text-[11px]">
+                    <span className="rounded bg-stone-700 px-1.5 py-0.5 font-black text-stone-200">
+                      西
+                    </span>
+                    <span className="font-mono text-sm font-black tracking-widest text-[#2ECC71]">
+                      {showScoreDiff ? '±0' : '25000'}
                     </span>
                   </div>
 
-                  <div className="my-2 grid grid-cols-[54px_1fr_54px] items-center gap-2">
-                    <div className="flex flex-col items-center border-r border-white/15 pr-1.5 text-[10px]">
-                      <span className="rounded bg-white/20 px-1.5 py-0.5 font-black">北</span>
-                      <span className="mt-1 font-mono text-xs font-black text-[#2ECC71]">25000</span>
+                  {/* 中段：北LED / 物理スイッチ＆中央サイコロ丸ボタン / 南LED */}
+                  <div className="my-2 grid grid-cols-[56px_1fr_56px] items-center gap-2">
+                    <div className="flex flex-col items-center rounded-lg border border-white/10 bg-[#181615] py-2 text-[10px]">
+                      <span className="rounded bg-stone-700 px-1.5 py-0.5 font-black text-stone-200">
+                        北
+                      </span>
+                      <span className="mt-1 font-mono text-xs font-black text-[#2ECC71]">
+                        {showScoreDiff ? '±0' : '25000'}
+                      </span>
                     </div>
 
+                    {/* 中央物理スイッチ盤 */}
                     <div className="flex flex-col items-center gap-2">
-                      <div className="flex items-center gap-1.5 text-[11px]">
-                        <span className="rounded-md bg-[#FFD54F] px-2 py-0.5 font-black text-[#3E2723]">
-                          東1局
+                      <div className="flex items-center gap-1.5 text-[10px]">
+                        <span className="rounded bg-[#FFD54F] px-1.5 py-0.5 font-black text-[#3E2723]">
+                          東1局 0本
                         </span>
-                        <span className="inline-flex items-center gap-1 font-bold text-amber-100">
+                        <span className="inline-flex items-center gap-1 font-bold text-stone-300">
                           ドラ
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={DORA_TILE.image}
                             alt={DORA_TILE.label}
-                            className="h-6 w-auto rounded-sm border border-white/40"
+                            className="h-5 w-auto rounded-sm border border-white/30"
                           />
                         </span>
                       </div>
 
-                      {phase === 'ready' && (
-                        <PopButton
-                          variant="amber"
+                      {/* 実機配置：左「落/上（セット）」・中央「丸型サイコロ」・右「点差」 */}
+                      <div className="flex items-center justify-center gap-2.5">
+                        <button
+                          type="button"
                           onClick={handleDropAndRaiseTiles}
-                          className="px-3.5 py-2 text-xs"
+                          disabled={phase === 'shuffling'}
+                          title="牌を落とす・上げる"
+                          className="group flex flex-col items-center gap-1"
                         >
-                          <Dices className="h-4 w-4" />
-                          牌を落とす・上げる
-                        </PopButton>
-                      )}
+                          <span
+                            className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#141110] shadow-[0_3px_0_#141110] transition-all active:translate-y-0.5 active:shadow-none ${
+                              phase === 'ready'
+                                ? 'bg-[#2ECC71] text-[#141110] ring-2 ring-[#2ECC71]/50'
+                                : phase === 'shuffling'
+                                  ? 'bg-[#FFD54F] text-[#3E2723]'
+                                  : 'bg-[#4E4844] text-stone-200 hover:bg-[#5E5752]'
+                            }`}
+                          >
+                            <RefreshCw
+                              className={`h-4 w-4 ${phase === 'shuffling' ? 'animate-spin' : ''}`}
+                            />
+                          </span>
+                          <span className="text-[9px] font-black tracking-tight text-stone-300">
+                            落/上
+                          </span>
+                        </button>
 
-                      {phase === 'shuffling' && (
-                        <div className="inline-flex items-center gap-1.5 rounded-xl border-2 border-white/30 bg-white/15 px-3 py-2 text-xs font-black text-[#FFD54F]">
-                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                          昇降中...
-                        </div>
-                      )}
+                        <button
+                          type="button"
+                          onClick={phase === 'ready' ? handleDropAndRaiseTiles : handleRollDiceOnly}
+                          title="サイコロを振る"
+                          className="group flex flex-col items-center gap-1"
+                        >
+                          <span className="flex h-14 w-14 flex-col items-center justify-center rounded-full border-[3px] border-[#141110] bg-gradient-to-b from-[#FFFDF7] to-[#E0D8C8] text-[#3E2723] shadow-[0_4px_0_#141110] ring-2 ring-[#FFD54F]/70 transition-all group-hover:brightness-105 active:translate-y-1 active:shadow-none">
+                            <Dices className="h-5 w-5 text-[#D84315]" />
+                            <span className="text-[10px] font-black leading-none tabular-nums">
+                              {diceValues[0]}・{diceValues[1]}
+                            </span>
+                          </span>
+                          <span className="text-[9px] font-black text-[#FFD54F]">サイコロ</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowScoreDiff((prev) => !prev)}
+                          aria-pressed={showScoreDiff}
+                          title="持ち点／点差表示切替"
+                          className="group flex flex-col items-center gap-1"
+                        >
+                          <span
+                            className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#141110] text-[10px] font-black shadow-[0_3px_0_#141110] transition-all active:translate-y-0.5 active:shadow-none ${
+                              showScoreDiff
+                                ? 'bg-[#4FC3F7] text-[#141110]'
+                                : 'bg-[#4E4844] text-stone-200 hover:bg-[#5E5752]'
+                            }`}
+                          >
+                            ±差
+                          </span>
+                          <span className="text-[9px] font-black tracking-tight text-stone-300">
+                            点差
+                          </span>
+                        </button>
+                      </div>
 
                       {phase === 'playing' && (
-                        <div className="flex flex-col items-center gap-1.5">
+                        <div className="flex flex-col items-center gap-1 pt-0.5">
                           {canAgari ? (
                             <PopButton
                               variant="amber"
                               onClick={() => void finishHanchan('tsumo')}
-                              className="px-3.5 py-2 text-xs"
+                              className="px-3.5 py-1.5 text-xs"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                               ツモ和了！
                             </PopButton>
                           ) : (
-                            <span className="text-[11px] font-black text-[#FFD54F]">
-                              進行中（{turnIndex + 1}巡目）
+                            <span className="text-[10px] font-black text-[#FFD54F]">
+                              東1局 {turnIndex + 1}巡目
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => void finishHanchan('cpu-win')}
-                            className="text-[10px] font-bold text-amber-200/80 underline hover:text-white"
+                            className="text-[10px] font-bold text-stone-400 underline hover:text-white"
                           >
                             CPUアガリで終局テスト
                           </button>
@@ -434,18 +501,23 @@ export function PrototypeTable() {
                       )}
                     </div>
 
-                    <div className="flex flex-col items-center border-l border-white/15 pl-1.5 text-[10px]">
-                      <span className="rounded bg-white/20 px-1.5 py-0.5 font-black">南</span>
-                      <span className="mt-1 font-mono text-xs font-black text-[#2ECC71]">25000</span>
+                    <div className="flex flex-col items-center rounded-lg border border-white/10 bg-[#181615] py-2 text-[10px]">
+                      <span className="rounded bg-stone-700 px-1.5 py-0.5 font-black text-stone-200">
+                        南
+                      </span>
+                      <span className="mt-1 font-mono text-xs font-black text-[#2ECC71]">
+                        {showScoreDiff ? '±0' : '25000'}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-center gap-2 border-t border-white/15 pt-1.5 text-[11px]">
+                  {/* 自分（東・親）LED点数窓 */}
+                  <div className="flex items-center justify-center gap-2 rounded-b-xl border-t border-white/10 bg-[#181615] px-3 py-1 text-[11px]">
                     <span className="rounded bg-[#FFD54F] px-1.5 py-0.5 font-black text-[#3E2723]">
-                      東
+                      東・親
                     </span>
-                    <span className="font-mono text-sm font-black tracking-wider text-[#FFD54F]">
-                      25,000
+                    <span className="font-mono text-sm font-black tracking-widest text-[#FFD54F]">
+                      {showScoreDiff ? '±0' : '25000'}
                     </span>
                   </div>
                 </div>
